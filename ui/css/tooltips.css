@@ -1,0 +1,45 @@
+/* Большие, высококонтрастные подсказки для пожилого человека */
+.custom-tooltip {
+    position: fixed;
+    z-index: 99999;
+    max-width: 320px;
+    padding: 10px 14px;
+    background-color: #1e293b;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.45;
+    border-radius: 10px;
+    box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+    border: 1px solid #475569;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(6px);
+    transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1), transform 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.custom-tooltip.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.custom-tooltip::before {
+    content: '';
+    position: absolute;
+    width: 0;
+    height: 0;
+    border-left: 6px solid transparent;
+    border-right: 6px solid transparent;
+}
+
+.custom-tooltip.arrow-top::before {
+    top: -6px;
+    left: 20px;
+    border-bottom: 6px solid #1e293b;
+}
+
+.custom-tooltip.arrow-bottom::before {
+    bottom: -6px;
+    left: 20px;
+    border-top: 6px solid #1e293b;
+}

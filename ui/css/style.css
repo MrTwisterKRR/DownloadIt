@@ -1,0 +1,301 @@
+:root {
+    --primary-color: #0d6efd;
+    --primary-hover: #0b5ed7;
+    --success-color: #198754;
+    --success-hover: #157347;
+    --warning-color: #ffc107;
+    --danger-color: #dc3545;
+    --bg-main: #f8fafc;
+    --card-bg: #ffffff;
+    --border-color: #e2e8f0;
+    --text-primary: #1e293b;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+}
+
+body {
+    background-color: var(--bg-main);
+    color: var(--text-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px; /* Компактный размер как в настройках */
+    line-height: 1.45;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+}
+
+/* Шапка приложения */
+.app-header {
+    background-color: #ffffff;
+    border-bottom: 1px solid #e2e8f0;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.app-logo img, .app-logo i {
+    width: 28px;
+    height: 28px;
+    font-size: 1.5rem;
+}
+
+.app-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin: 0;
+}
+
+.app-subtitle {
+    font-size: 0.75rem;
+    display: block;
+    color: var(--text-muted);
+}
+
+/* Статусные пилюли */
+.status-pill, .gpu-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: #f1f5f9;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid #cbd5e1;
+    cursor: default;
+}
+
+.gpu-pill {
+    background: #fffbeb;
+    border-color: #fde68a;
+    color: #92400e;
+}
+
+.status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+/* Компактные баннеры */
+.alert-gpu {
+    background: #fffdf5;
+    border: 1px solid #fcd34d;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.alert-browser {
+    background: #f0f7ff;
+    border: 1px solid #93c5fd;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.alert-service {
+    background: #f0fdf4;
+    border: 1px solid #86efac;
+    border-radius: 10px;
+    padding: 10px 14px;
+}
+
+.banner-icon-box {
+    width: 38px;
+    height: 38px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+/* Карточки */
+.card-custom {
+    background-color: var(--card-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+/* Вкладки режимов */
+.mode-tabs {
+    display: flex;
+    gap: 8px;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+}
+
+.mode-tab {
+    background: none;
+    border: none;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+    padding: 6px 14px;
+    border-radius: 8px;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.mode-tab:hover {
+    background-color: #e2e8f0;
+    color: var(--text-primary);
+}
+
+.mode-tab.active {
+    background-color: var(--primary-color);
+    color: #ffffff;
+}
+
+/* Поля ввода и кнопки стандартного размера */
+.field-label {
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.input-large {
+    font-size: 0.95rem;
+    padding: 8px 12px;
+    border-radius: 8px 0 0 8px !important;
+    border: 1px solid #cbd5e1;
+}
+
+.input-large:focus {
+    border-color: var(--primary-color);
+    box-shadow: 0 0 0 3px rgba(13, 110, 253, 0.15);
+}
+
+.btn-action {
+    border-radius: 0 8px 8px 0 !important;
+    border: 1px solid #cbd5e1;
+    border-left: none;
+    font-weight: 600;
+    font-size: 0.9rem;
+    padding: 8px 16px;
+}
+
+.btn-main, .btn-download {
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    padding: 8px 20px;
+    transition: all 0.15s ease;
+}
+
+/* Компактный выбор качества */
+.quality-selector-box {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+}
+
+.quality-option {
+    background-color: #ffffff;
+    border: 1px solid #cbd5e1 !important;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    padding: 8px 12px !important;
+}
+
+.quality-option:hover {
+    border-color: var(--primary-color) !important;
+    background-color: #f0f7ff;
+}
+
+.quality-option.active {
+    border-color: var(--primary-color) !important;
+    background-color: #eff6ff;
+}
+
+/* Компактный прогресс-бар */
+.progress-large {
+    height: 14px;
+    border-radius: 7px;
+    background-color: #e2e8f0;
+    overflow: hidden;
+}
+
+.progress-bar {
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+/* Превью видео */
+.video-thumbnail-wrapper img {
+    max-height: 150px;
+    object-fit: cover;
+}
+
+/* Интерактивные кликабельные ссылки браузеров */
+.copy-browser-badge {
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-family: monospace;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    border: 1px solid #cbd5e1;
+    background-color: #f1f5f9;
+    color: #2563eb;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+}
+
+.copy-browser-badge:hover {
+    background-color: #dbeafe;
+    border-color: #93c5fd;
+    color: #1d4ed8;
+}
+
+.copy-browser-badge.copied {
+    background-color: #dcfce7 !important;
+    border-color: #86efac !important;
+    color: #15803d !important;
+}
+
+/* Уведомление о копировании (Toast) */
+.copy-toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background-color: #0f172a;
+    color: #ffffff;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.2s ease;
+    z-index: 999999;
+}
+
+.copy-toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+}
+
+/* Анимация */
+.spin {
+    animation: spin 1s infinite linear;
+    display: inline-block;
+}
+
+@keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* Шаги в инструкции расширения */
+.step-number {
+    width: 28px;
+    height: 28px;
+    font-size: 0.85rem;
+    flex-shrink: 0;
+}

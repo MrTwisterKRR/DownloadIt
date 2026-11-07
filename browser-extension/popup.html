@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <style>
+        body {
+            width: 320px;
+            margin: 0;
+            padding: 16px;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f8fafc;
+            color: #1e293b;
+        }
+        .header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .title {
+            font-size: 16px;
+            font-weight: 700;
+        }
+        .status-box {
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .status-online {
+            background-color: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+        .status-offline {
+            background-color: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+        .btn {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background-color: #0d6efd;
+            color: #ffffff;
+        }
+        .btn-primary:hover { background-color: #0b5ed7; }
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: #334155;
+        }
+        .btn-secondary:hover { background-color: #cbd5e1; }
+        .btn-danger {
+            background-color: #ef4444;
+            color: #ffffff;
+        }
+        .btn-danger:hover { background-color: #dc2626; }
+        .footer {
+            font-size: 11px;
+            color: #64748b;
+            text-align: center;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <span style="font-size: 24px;">📥</span>
+        <div class="title">DownloadIt</div>
+    </div>
+
+    <div class="status-box status-offline" id="serverStatusBox">
+        <span id="statusIndicator">●</span>
+        <span id="statusText">Проверка связи с программой...</span>
+    </div>
+
+    <button class="btn btn-primary" id="btnDownloadCurrent">
+        📥 Скачать это видео
+    </button>
+
+    <button class="btn btn-secondary" id="btnPassInstagramCookies">
+        🔑 Передать вход Instagram
+    </button>
+
+    <div class="footer">
+        Программа на компьютере должна быть запущена
+    </div>
+
+    <script src="popup.js"></script>
+</body>
+</html>

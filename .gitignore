@@ -1,0 +1,36 @@
+# Rust build artifacts
+target/
+**/*.rs.bk
+
+# Executables, DLLs, and installers
+*.exe
+*.dll
+*.pdb
+installer_output/
+installer/
+
+# WebView2 data directories
+*.WebView2/
+
+# Temporary run logs and runtime data
+app.log
+history.db
+out_nl.txt
+*.part
+*.ytdl
+
+# Dependencies / large binaries
+bin/ffmpeg.exe
+bin/ffprobe.exe
+bin/yt-dlp.exe
+bin/qjs.exe
+bin/MicrosoftEdgeWebview2Setup.exe
+bin/cookies.txt
+redist/
+
+# IDE and OS files
+.vscode/
+.idea/
+Thumbs.db
+Desktop.ini
+.DS_Store

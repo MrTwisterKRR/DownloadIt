@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DownloadIt</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="stylesheet" href="/css/tooltips.css">
+</head>
+<body>
+    <!-- Главная навигационная панель -->
+    <header class="app-header shadow-sm">
+        <div class="container-fluid px-3 py-2 d-flex justify-content-between align-items-center">
+            <div class="d-flex align-items-center gap-2">
+                <div class="app-logo">
+                    <img src="/icon.png" alt="Иконка" width="28" height="28" style="border-radius: 6px;">
+                </div>
+                <div>
+                    <h1 class="app-title">DownloadIt</h1>
+                    <span class="app-subtitle">Быстрое сохранение видео с YouTube, VK, RuTube и 15+ сайтов</span>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <!-- Статус движка yt-dlp -->
+                <div class="status-pill" id="ytdlpStatusPill" 
+                     data-tooltip="Движок программы обновляется автоматически, чтобы все видео всегда скачивались без ошибок.">
+                    <span class="status-dot bg-success"></span>
+                    <span id="ytdlpVersionText">Движок: проверка...</span>
+                </div>
+
+                <!-- Индикатор GPU -->
+                <div class="gpu-pill d-none" id="gpuStatusPill"
+                     data-tooltip="Видеокарта ускоряет обработку роликов в 10 раз, компьютер работает плавно и не тормозит.">
+                    <i class="bi bi-lightning-charge-fill text-warning"></i>
+                    <span id="gpuStatusText">NVIDIA GPU</span>
+                </div>
+
+                <!-- Кнопка Инструкция -->
+                <button type="button" class="btn btn-outline-info btn-sm fw-bold text-dark" id="btnOpenHelp"
+                        data-tooltip="Открыть подробную и понятную инструкцию по использованию программы для новичков.">
+                    <i class="bi bi-question-circle-fill text-primary me-1"></i> Инструкция
+                </button>
+
+                <!-- Кнопка перехода в настройки -->
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnOpenSettings"
+                        data-tooltip="Открыть настройки: выбор папки сохранения, управление видеокартой и расширением.">
+                    <i class="bi bi-gear-fill me-1"></i> Настройки
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Основное содержимое -->
+    <main class="container py-3">
+        <!-- БАННЕР 1: Обнаружена видеокарта NVIDIA -->
+        <div class="alert alert-gpu shadow-sm d-none mb-3" id="gpuAlertBanner" role="alert">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="banner-icon-box bg-warning-subtle text-warning-emphasis">
+                        <i class="bi bi-gpu-card fs-5"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold">Обнаружена видеокарта: <span id="detectedGpuName">NVIDIA GeForce RTX</span>!</div>
+                        <small class="text-secondary">
+                            Включить ускорение? Видео высокого качества (1080p, 4K) будет склеиваться за пару секунд на видеокарте.
+                        </small>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-success btn-sm" id="btnAcceptGpu"
+                            data-tooltip="Включить быстрое ускорение на видеокарте NVIDIA.">
+                        <i class="bi bi-check2-circle me-1"></i> Включить ускорение
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btnDismissGpu"
+                            data-tooltip="Оставить обычный режим через процессор.">
+                        Позже
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- БАННЕР 2: Предложение установить расширение в браузер -->
+        <div class="alert alert-browser shadow-sm mb-3" id="browserAlertBanner" role="alert">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="banner-icon-box bg-primary-subtle text-primary">
+                        <i class="bi bi-browser-chrome fs-5"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold">Скачивайте прямо из браузера (Яндекс, Chrome, Edge)</div>
+                        <small class="text-secondary">
+                            Установите кнопку «Скачать видео» под роликами — одно нажатие, и видео уже на компьютере!
+                        </small>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-primary btn-sm" id="btnOpenExtensionGuide"
+                            data-tooltip="Показать простую инструкцию, как добавить кнопку скачивания в ваш браузер.">
+                        <i class="bi bi-plus-circle me-1"></i> Добавить в браузер
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btnDismissBrowserAlert"
+                            data-tooltip="Скрыть это напоминание.">
+                        Закрыть
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- БАННЕР 3: Предложение включить фоновую службу и автозапуск в трее -->
+        <div class="alert alert-service shadow-sm mb-3 d-none" id="serviceAlertBanner" role="alert">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="banner-icon-box bg-success-subtle text-success">
+                        <i class="bi bi-shield-check fs-5"></i>
+                    </div>
+                    <div>
+                        <div class="fw-bold">Включить фоновую работу (в трее возле часов)</div>
+                        <small class="text-secondary">
+                            Программа будет тихо работать в трее при закрытии окна и запускаться с Windows. Кнопка «Скачать» в браузере будет работать всегда!
+                        </small>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-success btn-sm" id="btnBannerEnableService"
+                            data-tooltip="Установить службу автозапуска в трее. Программа сможет принимать закачки из браузера в любое время.">
+                        <i class="bi bi-check2-circle me-1"></i> Включить службу
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btnDismissServiceBanner"
+                            data-tooltip="Скрыть это напоминание.">
+                        Позже
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Переключатель режимов: Одно видео / Несколько видео -->
+        <div class="mode-tabs mb-3">
+            <button type="button" class="mode-tab active" id="tabSingleMode"
+                    data-tooltip="Скачать один видеоролик: вы сможете выбрать качество, размер или сохранить только музыку (MP3).">
+                <i class="bi bi-film me-1"></i> Одно видео
+            </button>
+            <button type="button" class="mode-tab" id="tabBatchMode"
+                    data-tooltip="Скачать сразу список видео (до 100 ссылок): вставьте несколько ссылок, и программа скачает их по очереди.">
+                <i class="bi bi-collection-play me-1"></i> Список ссылок (Очередь)
+            </button>
+            <button type="button" class="mode-tab" id="tabHistoryMode"
+                    data-tooltip="Посмотреть видео, которые вы уже скачивали на компьютер, или открыть их заново.">
+                <i class="bi bi-clock-history me-1"></i> История скачиваний
+            </button>
+        </div>
+
+        <!-- ================= СЕКЦИЯ 1: ОДНО ВИДЕО ================= -->
+        <section id="singleDownloadSection">
+            <!-- Блок ввода ссылки -->
+            <div class="card card-custom p-3 mb-3 shadow-sm">
+                <label for="inputVideoUrl" class="field-label mb-1">
+                    <i class="bi bi-link-45deg me-1 text-primary"></i> Адрес видео (ссылка из браузера):
+                </label>
+                <div class="input-group mb-2">
+                    <input type="url" class="form-control input-large" id="inputVideoUrl" 
+                           placeholder="Вставьте ссылку: https://youtube.com/watch?... или rutube, vk, tiktok..."
+                           data-tooltip="Сюда вставляется адрес видео. Нажмите кнопку «Вставить», чтобы не копировать вручную.">
+                    <button class="btn btn-outline-secondary btn-action" type="button" id="btnPasteUrl"
+                            data-tooltip="Автоматически вставить адрес ролика, который вы скопировали в браузере.">
+                        <i class="bi bi-clipboard me-1"></i> Вставить
+                    </button>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-1">
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="btn btn-primary btn-main" id="btnGetInfo"
+                                data-tooltip="Нажмите сюда: программа найдет видео, покажет название, картинку и варианты качества.">
+                            <span class="spinner-border spinner-border-sm d-none me-1" id="infoSpinner"></span>
+                            <i class="bi bi-search me-1"></i> Найти видео
+                        </button>
+                        <button type="button" class="btn btn-success btn-main" id="btnQuickDownload"
+                                data-tooltip="Скачать сразу в максимальном качестве Full HD (1080p) в один клик без ожидания превью.">
+                            <i class="bi bi-download me-1"></i> Скачать сразу (1080p)
+                        </button>
+                    </div>
+
+                    <div class="text-muted small">
+                        <i class="bi bi-check-circle-fill text-success me-1"></i> YouTube, VK, RuTube, Дзен, TikTok, Instagram и ещё 10+ сайтов
+                    </div>
+                </div>
+            </div>
+
+            <!-- Блок с результатами поиска видео и выбором качества -->
+            <div class="card card-custom p-3 mb-3 shadow-sm d-none" id="videoPreviewCard">
+                <div class="row g-3 align-items-start">
+                    <div class="col-md-4 col-lg-3">
+                        <div class="thumbnail-wrapper position-relative">
+                            <img src="" alt="Превью" class="img-fluid rounded shadow-sm w-100" id="videoThumbImg">
+                            <span class="badge bg-dark position-absolute bottom-0 end-0 m-1 px-2 py-1" id="videoDurationBadge">00:00</span>
+                        </div>
+                    </div>
+                    <div class="col-md-8 col-lg-9">
+                        <h6 class="fw-bold mb-1 text-dark" id="videoTitleText">Название видео</h6>
+                        <p class="text-secondary small mb-2"><i class="bi bi-clock me-1"></i> Длительность: <span id="videoDurationText">0 минут</span></p>
+
+                        <!-- Выбор качества -->
+                        <div class="quality-selector-box p-2 rounded mb-2 border">
+                            <div class="fw-bold small mb-2"><i class="bi bi-sliders me-1 text-primary"></i>В каком качестве сохранить?</div>
+                            
+                            <div class="d-flex flex-column gap-1" id="qualityOptionsContainer">
+                                <label class="quality-option d-flex align-items-center justify-content-between rounded border active"
+                                       data-tooltip="Высокая чёткость (Full HD). Отлично подходит для просмотра на большом телевизоре или мониторе.">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input type="radio" name="videoQuality" value="1080" checked class="form-check-input">
+                                        <div>
+                                            <span class="fw-bold">Высокое качество (Full HD 1080p)</span>
+                                            <small class="text-muted ms-2">Чёткая картинка со звуком</small>
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-primary">Лучший выбор</span>
+                                </label>
+
+                                <label class="quality-option d-flex align-items-center justify-content-between rounded border"
+                                       data-tooltip="Обычное качество (HD). Скачивается быстрее и занимает меньше места на диске.">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input type="radio" name="videoQuality" value="720" class="form-check-input">
+                                        <div>
+                                            <span class="fw-bold">Стандартное качество (HD 720p)</span>
+                                            <small class="text-muted ms-2">Быстрое скачивание</small>
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-secondary">Быстро</span>
+                                </label>
+
+                                <label class="quality-option d-flex align-items-center justify-content-between rounded border"
+                                       data-tooltip="Сохранит только звук и песни из ролика в формате MP3. Удобно для музыки, концертов и аудиокниг.">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <input type="radio" name="videoQuality" value="audio" class="form-check-input">
+                                        <div>
+                                            <span class="fw-bold">Только музыка / звук (MP3)</span>
+                                            <small class="text-muted ms-2">Без видеоряда</small>
+                                        </div>
+                                    </div>
+                                    <span class="badge bg-info text-dark">Музыка</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- Кнопка скачивания -->
+                        <div class="d-flex gap-2 align-items-center flex-wrap pt-1">
+                            <button type="button" class="btn btn-success btn-download" id="btnStartDownload"
+                                    data-tooltip="Нажмите сюда, чтобы начать сохранение выбранного видео на ваш компьютер.">
+                                <i class="bi bi-download me-1"></i> Скачать на компьютер
+                            </button>
+
+                            <button type="button" class="btn btn-outline-secondary btn-sm" id="btnCancelPreview"
+                                    data-tooltip="Вернуться назад и вставить другую ссылку.">
+                                Отмена
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Блок текущего процесса скачивания -->
+            <div class="card card-custom p-3 mb-3 shadow-sm d-none" id="progressCard">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="fw-bold" id="progressTitle">
+                        <i class="bi bi-arrow-repeat spin me-1 text-primary" id="progressIcon"></i>
+                        Сохранение видео...
+                    </div>
+                    <span class="badge bg-primary px-2 py-1" id="progressPercentBadge">0%</span>
+                </div>
+
+                <!-- Полоса прогресса -->
+                <div class="progress progress-large mb-2">
+                    <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+                         role="progressbar" id="progressBar" style="width: 0%"></div>
+                </div>
+
+                <!-- Подробности статуса -->
+                <div class="d-flex justify-content-between align-items-center text-secondary small mb-2">
+                    <span id="progressStatusMessage">Подготовка к загрузке...</span>
+                    <span id="progressSpeedText">Скорость: вычисляется...</span>
+                </div>
+
+                <!-- Кнопки действий при завершении -->
+                <div class="d-flex gap-2 mt-2 d-none" id="completedActionsBox">
+                    <button type="button" class="btn btn-primary btn-sm fw-bold" id="btnOpenDownloadedFolder"
+                            data-tooltip="Открыть папку на компьютере, куда только что сохранился этот файл.">
+                        <i class="bi bi-folder2-open me-1"></i> Показать в папке
+                    </button>
+                    <button type="button" class="btn btn-outline-success btn-sm fw-bold" id="btnPlayDownloadedFile"
+                            data-tooltip="Запустить скачанное видео в вашем стандартном видеоплеере.">
+                        <i class="bi bi-play-circle me-1"></i> Воспроизвести
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="btnNewDownload"
+                            data-tooltip="Очистить и скачать следующий ролик.">
+                        <i class="bi bi-plus-lg me-1"></i> Скачать ещё одно видео
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= СЕКЦИЯ 2: ПАКЕТНАЯ ОЧЕРЕДЬ ================= -->
+        <section id="batchDownloadSection" class="d-none">
+            <div class="card card-custom p-3 mb-3 shadow-sm">
+                <div class="fw-bold mb-1"><i class="bi bi-collection-play me-1 text-primary"></i>Скачать сразу несколько видео</div>
+                <small class="text-secondary d-block mb-2">Вставьте ссылки по одной на строку. Программа скачает их по очереди автоматически.</small>
+
+                <div class="mb-2">
+                    <textarea class="form-control font-monospace small" id="batchUrlsTextarea" rows="4" 
+                              placeholder="https://youtube.com/watch?...&#10;https://vk.com/video...&#10;https://rutube.ru/video..."
+                              data-tooltip="Вставьте сюда список ссылок из буфера обмена. Каждая ссылка должна быть с новой строки."></textarea>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 pt-1">
+                    <div class="d-flex align-items-center gap-2">
+                        <label class="fw-bold small" for="batchQualitySelect">Качество:</label>
+                        <select class="form-select form-select-sm w-auto" id="batchQualitySelect"
+                                data-tooltip="Выберите качество, в котором скачивать все ролики из этого списка.">
+                            <option value="1080" selected>До 1080p (Full HD)</option>
+                            <option value="720">До 720p (HD)</option>
+                            <option value="audio">Только звук (MP3)</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnPasteBatchUrls"
+                                data-tooltip="Вставить все скопированные ссылки из буфера обмена.">
+                            <i class="bi bi-clipboard me-1"></i> Вставить ссылки
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm fw-bold" id="btnAddBatchToQueue"
+                                data-tooltip="Добавить все эти видеоролики в очередь на скачивание.">
+                            <i class="bi bi-plus-circle me-1"></i> Добавить в очередь
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Список очереди -->
+            <div class="card card-custom p-3 mb-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <div class="fw-bold small"><i class="bi bi-list-task me-1 text-primary"></i>Задания в очереди (<span id="batchQueueCount">0</span>)</div>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="btnClearAllQueue"
+                            data-tooltip="Очистить все завершённые и ожидающие задания.">
+                        <i class="bi bi-trash3 me-1"></i> Очистить список
+                    </button>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm align-middle small mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Название / Ссылка</th>
+                                <th>Качество</th>
+                                <th>Статус</th>
+                                <th class="text-end">Действия</th>
+                            </tr>
+                        </thead>
+                        <tbody id="batchQueueTableBody">
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">Список очереди пуст.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= СЕКЦИЯ 3: ИСТОРИЯ СКАЧИВАНИЙ ================= -->
+        <section id="historySection" class="d-none">
+            <div class="card card-custom p-3 mb-3 shadow-sm">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <div class="fw-bold"><i class="bi bi-clock-history me-1 text-primary"></i>История скачанных файлов</div>
+                        <small class="text-secondary">Ролики, которые вы сохраняли на этот компьютер.</small>
+                    </div>
+                    <button type="button" class="btn btn-outline-danger btn-sm" id="btnClearHistoryBtn"
+                            data-tooltip="Очистить список истории скачиваний (сами файлы останутся на вашем компьютере).">
+                        <i class="bi bi-trash3 me-1"></i> Очистить историю
+                    </button>
+                </div>
+
+                <div class="list-group list-group-flush" id="historyListContainer">
+                    <div class="text-center text-muted py-4 small">История пока пуста. Скачайте своё первое видео!</div>
+                </div>
+            </div>
+        </section>
+
+        <!-- МОДАЛЬНОЕ ОКНО: ПОДРОБНАЯ ИНСТРУКЦИЯ (ДЛЯ ОТЦА И НОВИЧКОВ) -->
+        <div class="modal fade" id="helpModal" tabindex="-1" aria-labelledby="helpModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+                <div class="modal-content card-custom">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold" id="helpModalLabel">
+                            <i class="bi bi-book-half me-2 text-primary"></i> Инструкция: Как пользоваться DownloadIt
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                    </div>
+                    <div class="modal-body p-3">
+                        <p class="text-secondary small mb-3">
+                            Программа создана для максимального удобства. Видео можно скачивать как прямо в браузере в 1 клик, так и вставив ссылку в это окно.
+                        </p>
+
+                        <div class="d-flex flex-column gap-3 mb-3">
+                            <!-- БЛОК 1: Скачивание прямо на сайтах в 1 клик -->
+                            <div class="p-3 rounded bg-light border d-flex gap-3 align-items-start">
+                                <div class="fs-3 text-primary"><i class="bi bi-mouse2-fill"></i></div>
+                                <div>
+                                    <div class="fw-bold mb-1 fs-6">1. Скачивание прямо на сайтах (в 1 клик)</div>
+                                    <p class="small text-secondary mb-2">
+                                        На сайтах <b>YouTube, Дзен, VK Видео, RuTube, TikTok и Instagram</b> прямо на каждом ролике в правом верхнем углу находится кнопка <b>«Скачать (1080p)»</b>.
+                                    </p>
+                                    <p class="small text-secondary mb-0">
+                                        Она полупрозрачная и не мешает смотреть. Наведите на неё мышку и нажмите — внизу справа сразу появится красивое окно со шкалой загрузки и скоростью. Видео скачается само!
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- БЛОК 2: Скачивание по ссылке через это окно -->
+                            <div class="p-3 rounded bg-light border d-flex gap-3 align-items-start">
+                                <div class="fs-3 text-success"><i class="bi bi-link-45deg"></i></div>
+                                <div>
+                                    <div class="fw-bold mb-1 fs-6">2. Скачивание по ссылке (через это окно)</div>
+                                    <p class="small text-secondary mb-0">
+                                        Если у вас есть ссылка на видео — просто скопируйте её, вставьте в поле вверху этого окна и нажмите большую зелёную кнопку <b>«Скачать видео»</b>. Если ссылок несколько, перейдите на вкладку <b>«Несколько видео сразу»</b>.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- БЛОК 3: Где хранятся скачанные файлы -->
+                            <div class="p-3 rounded bg-light border d-flex gap-3 align-items-start">
+                                <div class="fs-3 text-warning"><i class="bi bi-folder-fill"></i></div>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold mb-1 fs-6">3. Где искать скачанные видео на компьютере</div>
+                                    <p class="small text-secondary mb-2">
+                                        Все ролики автоматически сохраняются в вашу стандартную папку <b>«Загрузки»</b> (Downloads) в формате MP4 высокого качества без технических кодов в названии.
+                                    </p>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" id="btnHelpOpenFolder">
+                                        <i class="bi bi-folder2-open me-1"></i> Открыть папку «Загрузки» прямо сейчас
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- БЛОК 4: Фоновый режим и автозапуск -->
+                            <div class="p-3 rounded bg-light border d-flex gap-3 align-items-start">
+                                <div class="fs-3 text-info"><i class="bi bi-window-desktop"></i></div>
+                                <div>
+                                    <div class="fw-bold mb-1 fs-6">4. Фоновый режим (синий значок 📥 возле часов)</div>
+                                    <p class="small text-secondary mb-2">
+                                        Когда вы закрываете это окно крестиком <b>✕</b>, программа не выключается, а тихо сворачивается в трей (рядом с часами). Это нужно, чтобы кнопки скачивания на сайтах продолжали работать в любой момент.
+                                    </p>
+                                    <p class="small text-secondary mb-0">
+                                        Чтобы открыть окно снова, нажмите правой кнопкой мыши на синий значок <b>📥</b> в трее и выберите <i>«Показать окно DownloadIt»</i>.
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- БЛОК 5: Помощь с расширением для браузера -->
+                            <div class="p-3 rounded bg-primary-subtle border border-primary-subtle d-flex gap-3 align-items-start">
+                                <div class="fs-3 text-primary"><i class="bi bi-browser-chrome"></i></div>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold mb-1 fs-6 text-primary-emphasis">5. Добавление кнопок в ваш браузер</div>
+                                    <p class="small text-secondary mb-2">
+                                        Если на сайтах ещё нет кнопок «Скачать», откройте простую пошаговую инструкцию по установке расширения:
+                                    </p>
+                                    <button type="button" class="btn btn-primary btn-sm" id="btnHelpOpenExtGuide">
+                                        <i class="bi bi-puzzle me-1"></i> Открыть инструкцию по расширению
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-primary btn-sm px-4" data-bs-dismiss="modal">Всё понятно!</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- МОДАЛЬНОЕ ОКНО: НАСТРОЙКИ -->
+        <div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content card-custom">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold" id="settingsModalLabel">
+                            <i class="bi bi-gear-fill me-2 text-primary"></i> Настройки программы
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                    </div>
+                    <div class="modal-body p-3">
+                        <!-- Настройка 1: Папка сохранения -->
+                        <div class="setting-item p-3 rounded mb-2 border bg-light">
+                            <label class="fw-bold small mb-1">
+                                <i class="bi bi-folder-fill text-warning me-1"></i> Папка для сохранения скачанных видео:
+                            </label>
+                            <div class="input-group input-group-sm">
+                                <input type="text" class="form-control" id="settingsDownloadFolder" readonly
+                                       data-tooltip="Папка на вашем компьютере, в которую автоматически сохраняются все ролики.">
+                                <button class="btn btn-outline-primary" type="button" id="btnChangeDownloadFolder"
+                                        data-tooltip="Выбрать другую папку на диске для сохранения файлов.">
+                                    Изменить папку
+                                </button>
+                                <button class="btn btn-outline-secondary" type="button" id="btnOpenCurrentFolder"
+                                        data-tooltip="Открыть текущую папку сохранения в Проводнике Windows.">
+                                    Открыть папку
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Настройка 2: Видеокарта NVIDIA (NVENC) -->
+                        <div class="setting-item p-3 rounded mb-2 border bg-light">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold small"><i class="bi bi-gpu-card text-success me-1"></i> Ускорение на видеокарте NVIDIA (NVENC)</div>
+                                    <small class="text-muted" id="settingsGpuDescription">Обнаружена видеокарта NVIDIA. Ускоряет склейку видео в 10 раз.</small>
+                                </div>
+                                <div class="form-check form-switch fs-5">
+                                    <input class="form-check-input" type="checkbox" id="settingsGpuToggle" checked
+                                           data-tooltip="Включить или выключить аппаратное ускорение на видеокарте.">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Настройка 3: Фоновая служба и автозапуск в трее -->
+                        <div class="setting-item p-3 rounded mb-2 border bg-light">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div>
+                                    <div class="fw-bold small"><i class="bi bi-shield-check text-success me-1"></i> Фоновая служба и автозапуск в трее</div>
+                                    <small class="text-muted" id="settingsServiceStatusText">Работает в фоне возле часов. Закачки из браузера принимаются всегда.</small>
+                                </div>
+                                <button type="button" class="btn btn-outline-success btn-sm" id="btnToggleServiceAutostart"
+                                        data-tooltip="Включить или отключить запуск программы вместе с Windows в фоновом режиме (в трее возле часов).">
+                                    <i class="bi bi-power me-1"></i> <span id="btnToggleServiceText">Установить службу</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Настройка 4: Браузерное расширение -->
+                        <div class="setting-item p-3 rounded mb-2 border bg-light">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div>
+                                    <div class="fw-bold small"><i class="bi bi-browser-chrome text-primary me-1"></i> Расширение для браузера</div>
+                                    <small class="text-muted">Позволяет скачивать видео кнопкой прямо на сайтах YouTube, VK, RuTube.</small>
+                                </div>
+                                <button type="button" class="btn btn-primary btn-sm" id="btnSettingsOpenExtGuide"
+                                        data-tooltip="Открыть простую инструкцию по включению расширения в вашем браузере.">
+                                    Установить в браузер
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Настройка 4: Cookies для Instagram -->
+                        <div class="setting-item p-3 rounded mb-2 border bg-light">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div>
+                                    <div class="fw-bold small"><i class="bi bi-instagram text-danger me-1"></i> Вход в Instagram (Cookies)</div>
+                                    <small class="text-muted" id="settingsCookiesStatusText">Нужен для скачивания закрытых роликов Instagram.</small>
+                                </div>
+                                <button type="button" class="btn btn-outline-primary btn-sm" id="btnImportCookiesFromBrowser"
+                                        data-tooltip="Автоматически взять авторизацию из вашего браузера (Chrome / Edge / Яндекс), чтобы скачивать из Instagram.">
+                                    <i class="bi bi-arrow-repeat me-1"></i> Войти через браузер
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Настройка 5: Обновление движка yt-dlp -->
+                        <div class="setting-item p-3 rounded border bg-light">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div>
+                                    <div class="fw-bold small"><i class="bi bi-arrow-clockwise text-primary me-1"></i> Движок загрузчика (yt-dlp)</div>
+                                    <small class="text-muted" id="settingsYtdlpVersionLabel">Текущая версия: проверка...</small>
+                                </div>
+                                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnCheckYtdlpUpdate"
+                                        data-tooltip="Проверить прямо сейчас, есть ли свежие обновления алгоритмов YouTube и VK.">
+                                    Проверить обновления
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Закрыть</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- МОДАЛЬНОЕ ОКНО: ИНСТРУКЦИЯ ПО РАСШИРЕНИЮ (С КЛИКАБЕЛЬНЫМИ ССЫЛКАМИ И АВТОКОПИРОВАНИЕМ) -->
+        <div class="modal fade" id="extensionModal" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered modal-lg">
+                <div class="modal-content card-custom">
+                    <div class="modal-header border-0 pb-0">
+                        <h5 class="modal-title fw-bold">
+                            <i class="bi bi-browser-chrome me-2 text-primary"></i> Как добавить кнопку «Скачать» в ваш браузер
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Закрыть"></button>
+                    </div>
+                    <div class="modal-body p-3">
+                        <p class="text-secondary small mb-3">
+                            Расширение уже подготовлено на вашем компьютере. Выполните 3 простых шага:
+                        </p>
+
+                        <div class="steps-container d-flex flex-column gap-2 mb-3">
+                            <!-- ШАГ 1: Кликабельные ссылки и авто-копирование адресов расширений -->
+                            <div class="step-card p-3 rounded bg-light border d-flex gap-3 align-items-start">
+                                <span class="step-number bg-primary text-white rounded-circle fw-bold d-flex align-items-center justify-content-center">1</span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold mb-1">Откройте страницу расширений в вашем браузере</div>
+                                    <div class="small text-muted mb-2">Нажмите на адрес вашего браузера, чтобы скопировать его:</div>
+                                    
+                                    <div class="d-flex flex-wrap gap-2 align-items-center">
+                                        <span class="copy-browser-badge" data-copy-url="browser://extensions" 
+                                              data-tooltip="Нажмите, чтобы скопировать адрес страницы для Яндекс.Браузера">
+                                            <i class="bi bi-clipboard me-1"></i> browser://extensions
+                                        </span>
+                                        <span class="copy-browser-badge" data-copy-url="chrome://extensions" 
+                                              data-tooltip="Нажмите, чтобы скопировать адрес страницы для Google Chrome">
+                                            <i class="bi bi-clipboard me-1"></i> chrome://extensions
+                                        </span>
+                                        <span class="copy-browser-badge" data-copy-url="edge://extensions" 
+                                              data-tooltip="Нажмите, чтобы скопировать адрес страницы для Microsoft Edge">
+                                            <i class="bi bi-clipboard me-1"></i> edge://extensions
+                                        </span>
+                                    </div>
+                                    <small class="text-secondary d-block mt-1">Скопируйте адрес и вставьте в адресную строку вашего браузера.</small>
+                                </div>
+                            </div>
+
+                            <!-- ШАГ 2 -->
+                            <div class="step-card p-3 rounded bg-light border d-flex gap-3 align-items-start">
+                                <span class="step-number bg-primary text-white rounded-circle fw-bold d-flex align-items-center justify-content-center">2</span>
+                                <div>
+                                    <div class="fw-bold mb-1">Включите переключатель «Режим разработчика»</div>
+                                    <small class="text-muted">Он находится в правом верхнем углу страницы расширений.</small>
+                                </div>
+                            </div>
+
+                            <!-- ШАГ 3 -->
+                            <div class="step-card p-3 rounded bg-light border d-flex gap-3 align-items-start">
+                                <span class="step-number bg-primary text-white rounded-circle fw-bold d-flex align-items-center justify-content-center">3</span>
+                                <div class="flex-grow-1">
+                                    <div class="fw-bold mb-1">Нажмите «Загрузить распакованное расширение» и выберите папку</div>
+                                    <small class="text-muted d-block mb-2">Папка с расширением находится прямо в папке программы:</small>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" id="btnOpenExtFolder"
+                                            data-tooltip="Открыть папку с расширением на вашем компьютере.">
+                                        <i class="bi bi-folder2-open me-1"></i> Открыть папку с расширением
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="alert alert-info py-2 px-3 small mb-0 rounded-3">
+                            <i class="bi bi-info-circle-fill me-1 text-primary"></i> После этого под каждым видео на YouTube, VK, RuTube и Дзене появится удобная кнопка «Скачать видео».
+                        </div>
+                    </div>
+                    <div class="modal-footer border-0 pt-0">
+                        <button type="button" class="btn btn-primary btn-sm px-4" data-bs-dismiss="modal">Понятно</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Всплывающее уведомление о копировании -->
+    <div id="copyToast" class="copy-toast">✓ Адрес скопирован в буфер!</div>
+
+    <!-- Подвал приложения -->
+    <footer class="app-footer py-2 text-center text-muted small border-top bg-white">
+        DownloadIt © 2026 · Автономная работа · Без рекламы
+    </footer>
+
+    <!-- Скрипты -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/js/tooltips.js"></script>
+    <script src="/js/app.js"></script>
+</body>
+</html>
