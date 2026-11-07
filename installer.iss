@@ -16,7 +16,7 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=installer_output
-OutputBaseFilename=Установка_DownloadIt
+OutputBaseFilename=DownloadIt_Install
 SetupIconFile=icon.ico
 UninstallDisplayIcon={app}\icon.ico
 Compression=lzma2/ultra64
@@ -25,6 +25,13 @@ WizardStyle=modern
 DisableWelcomePage=no
 CloseApplications=yes
 RestartApplications=no
+VersionInfoVersion=1.0.0.0
+VersionInfoCompany=DownloadIt
+VersionInfoDescription=DownloadIt Video Downloader
+VersionInfoTextVersion=1.0.0
+VersionInfoCopyright=Copyright (C) 2026 DownloadIt
+VersionInfoProductName=DownloadIt
+VersionInfoProductVersion=1.0.0
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
@@ -37,6 +44,7 @@ Name: "autostart"; Description: "Автоматически запускать �
 ; Главный исполняемый файл и иконка
 Source: "DownloadIt.exe"; DestDir: "{app}"; Flags: ignoreversion
 Source: "icon.ico"; DestDir: "{app}"; Flags: ignoreversion
+Source: "app_info.json"; DestDir: "{app}"; Flags: ignoreversion
 
 ; Системные библиотеки Visual C++ Runtime (работает на чистых Windows 10/11)
 Source: "redist\*.dll"; DestDir: "{app}"; Flags: ignoreversion
