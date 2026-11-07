@@ -2,6 +2,8 @@
   "application": {
     "name": "DownloadIt",
     "version": "1.0.0",
+    "publisher": "NewTech LLC",
+    "copyright": "© 2026 NewTech LLC",
     "category": "Мультимедиа / Загрузка видео",
     "purpose": "Сохранение любых видеороликов из интернета на компьютер в отличном качестве без рекламы и водяных знаков."
   },

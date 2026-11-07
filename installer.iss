@@ -3,7 +3,7 @@
 
 #define MyAppName "DownloadIt"
 #define MyAppVersion "1.0.0"
-#define MyAppPublisher "DownloadIt"
+#define MyAppPublisher "NewTech LLC"
 #define MyAppExeName "DownloadIt.exe"
 
 [Setup]
@@ -26,10 +26,10 @@ DisableWelcomePage=no
 CloseApplications=yes
 RestartApplications=no
 VersionInfoVersion=1.0.0.0
-VersionInfoCompany=DownloadIt
+VersionInfoCompany=NewTech LLC
 VersionInfoDescription=DownloadIt Video Downloader
 VersionInfoTextVersion=1.0.0
-VersionInfoCopyright=Copyright (C) 2026 DownloadIt
+VersionInfoCopyright=Copyright (C) 2026 NewTech LLC
 VersionInfoProductName=DownloadIt
 VersionInfoProductVersion=1.0.0
 

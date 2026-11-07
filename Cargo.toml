@@ -2,8 +2,8 @@
 name = "download_it"
 version = "1.0.0"
 edition = "2021"
-authors = ["Alex"]
-description = "Скачивальщик видео с аппаратным ускорением GPU NVENC и расширением для браузера"
+authors = ["NewTech LLC"]
+description = "DownloadIt — быстрое десктопное приложение для сохранения видео с поддержкой GPU NVENC"
 
 [dependencies]
 tokio = { version = "1.38", features = ["full"] }
