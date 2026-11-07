@@ -581,13 +581,41 @@
                 const rect = video.getBoundingClientRect();
                 if (rect.width < 120 || rect.height < 120) return;
 
-                const container = video.closest("article") ||
-                                  video.closest("div[role='dialog']") ||
-                                  video.parentElement?.parentElement ||
-                                  video.parentElement;
+                const articleContainer = video.closest("article") ||
+                                          video.closest("div[role='dialog']") ||
+                                          video.closest("section") ||
+                                          video.parentElement?.parentElement ||
+                                          video.parentElement;
 
-                if (!container) return;
-                if (container.querySelector(".download-it-insta-overlay-btn")) return;
+                if (!articleContainer) return;
+
+                // Находим наилучший контейнер именно для видео (не включающий колонку комментариев)
+                let attachTarget = video.parentElement;
+                while (attachTarget && attachTarget !== articleContainer) {
+                    const aRect = attachTarget.getBoundingClientRect();
+                    if (aRect.width > 100 && Math.abs(aRect.width - rect.width) < 25) {
+                        break;
+                    }
+                    if (attachTarget.parentElement === articleContainer) {
+                        break;
+                    }
+                    attachTarget = attachTarget.parentElement;
+                }
+                if (!attachTarget) attachTarget = articleContainer;
+
+                // Если кнопка уже добавлена, динамически обновляем ее позицию относительно правого края видео
+                const existingBtn = articleContainer.querySelector(".download-it-insta-overlay-btn");
+                if (existingBtn) {
+                    const vRect = video.getBoundingClientRect();
+                    const pRect = existingBtn.parentElement.getBoundingClientRect();
+                    if (vRect.width > 50 && pRect.width > 50) {
+                        const offsetRight = Math.max(14, Math.round((pRect.right - vRect.right) + 14));
+                        const offsetTop = Math.max(14, Math.round((vRect.top - pRect.top) + 14));
+                        existingBtn.style.right = `${offsetRight}px`;
+                        existingBtn.style.top = `${offsetTop}px`;
+                    }
+                    return;
+                }
 
                 function getInstagramVideoUrl() {
                     if (window.location.pathname.startsWith("/reel/") ||
@@ -595,7 +623,7 @@
                         window.location.pathname.startsWith("/p/")) {
                         return window.location.href;
                     }
-                    const postLink = container.querySelector('a[href*="/reel/"], a[href*="/reels/"], a[href*="/p/"]');
+                    const postLink = articleContainer.querySelector('a[href*="/reel/"], a[href*="/reels/"], a[href*="/p/"]');
                     if (postLink && postLink.href) return postLink.href;
                     return window.location.href;
                 }
@@ -608,9 +636,18 @@
                 });
                 btn.className = "download-it-insta-overlay-btn";
 
-                const comp = window.getComputedStyle(container).position;
-                if (comp === "static") container.style.position = "relative";
-                container.appendChild(btn);
+                const comp = window.getComputedStyle(attachTarget).position;
+                if (comp === "static") attachTarget.style.position = "relative";
+
+                // Рассчитываем точное смещение, чтобы кнопка стояла строго внутри правого верхнего угла видео
+                const vRect = video.getBoundingClientRect();
+                const tRect = attachTarget.getBoundingClientRect();
+                const offsetRight = Math.max(14, Math.round((tRect.right - vRect.right) + 14));
+                const offsetTop = Math.max(14, Math.round((vRect.top - tRect.top) + 14));
+                btn.style.right = `${offsetRight}px`;
+                btn.style.top = `${offsetTop}px`;
+
+                attachTarget.appendChild(btn);
             });
         } catch (_) {}
     }
