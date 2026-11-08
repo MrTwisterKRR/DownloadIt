@@ -14,6 +14,25 @@ const CREATE_NO_WINDOW: u32 = 0x08000000;
 
 use crate::history::HistoryDb;
 
+fn sanitize_filename(name: &str) -> String {
+    let invalid_chars = ['<', '>', ':', '"', '/', '\\', '|', '?', '*'];
+    let mut cleaned: String = name
+        .chars()
+        .map(|c| if invalid_chars.contains(&c) { ' ' } else { c })
+        .collect();
+    cleaned = cleaned.trim().to_string();
+    while cleaned.ends_with('.') || cleaned.ends_with(' ') {
+        cleaned.pop();
+    }
+    if cleaned.is_empty() {
+        "Видео".to_string()
+    } else if cleaned.chars().count() > 90 {
+        cleaned.chars().take(90).collect()
+    } else {
+        cleaned
+    }
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VideoInfo {
     pub url: String,
@@ -207,11 +226,11 @@ impl DownloadManager {
             let _ = std::fs::create_dir_all(&output_dir);
         }
 
-        // Шаблон имени файла: понятное чистое название без технических ID
-        let output_template = output_dir.join("%(title).100s.%(ext)s");
+        // Шаблон скачивания с временным уникальным ID, чтобы избежать пропуска одинаковых названий
+        let output_template = output_dir.join("%(title).90s [id_%(id)s].%(ext)s");
 
         let mut cmd = Command::new(&ytdlp);
-        cmd.args(["--no-playlist", "--newline", "--windows-filenames", "--no-simulate"]);
+        cmd.args(["--no-playlist", "--newline", "--windows-filenames", "--no-simulate", "--force-overwrites"]);
         cmd.arg("--print").arg("before_dl:TITLE:%(title)s");
         cmd.arg("--progress-template").arg("download:__PROG__|%(progress._percent_str)s|%(progress._speed_str)s|%(progress._eta_str)s");
         cmd.arg("--ffmpeg-location").arg(&ffmpeg);
@@ -329,6 +348,7 @@ impl DownloadManager {
                 if let Some(title_str) = line_res.strip_prefix("TITLE:") {
                     let clean = title_str.trim().to_string();
                     if !clean.is_empty() {
+                        final_title = clean.clone();
                         let mut tasks = self.tasks.lock().unwrap();
                         if let Some(t) = tasks.get_mut(&task_id) {
                             t.title = clean;
@@ -456,7 +476,8 @@ impl DownloadManager {
                     final_filepath = caps[1].trim_matches('"').to_string();
                     let p = PathBuf::from(&final_filepath);
                     if let Some(stem) = p.file_stem().and_then(|s| s.to_str()) {
-                        let clean_stem = stem.trim().to_string();
+                        let id_regex = Regex::new(r"\s*\[id_[^\]]+\]$").unwrap();
+                        let clean_stem = id_regex.replace(stem.trim(), "").to_string();
                         if !clean_stem.is_empty() {
                             let mut tasks = self.tasks.lock().unwrap();
                             if let Some(t) = tasks.get_mut(&task_id) {
@@ -509,18 +530,63 @@ impl DownloadManager {
                         }
                         if let Some((f, _)) = recent_file {
                             final_filepath = f.to_string_lossy().to_string();
+                            path_obj = f;
                         }
                     }
                 }
 
-                let filename = std::path::Path::new(&final_filepath)
+                // Убираем временный [id_...] и делаем чистое красивое имя файла без перезаписи дубликатов
+                if path_obj.exists() {
+                    let id_regex = Regex::new(r"\s*\[id_[^\]]+\]$").unwrap();
+                    let raw_stem = path_obj.file_stem().and_then(|s| s.to_str()).unwrap_or("Видео");
+                    let clean_stem = id_regex.replace(raw_stem, "").trim().to_string();
+                    let effective_title = if !final_title.is_empty() {
+                        &final_title
+                    } else {
+                        &clean_stem
+                    };
+
+                    let sanitized = sanitize_filename(effective_title);
+                    let target_dir = path_obj.parent().unwrap_or(&output_dir);
+                    let ext = path_obj.extension().and_then(|e| e.to_str()).unwrap_or("mp4");
+
+                    // 1. Проверяем основное имя: "Название.mp4"
+                    let primary_candidate = target_dir.join(format!("{}.{}", sanitized, ext));
+
+                    // Если файл с таким именем уже есть, подбираем следующий номер: "Название (1).mp4", "Название (2).mp4"
+                    let final_target_path = if path_obj == primary_candidate {
+                        primary_candidate
+                    } else if !primary_candidate.exists() {
+                        primary_candidate
+                    } else {
+                        let mut counter = 1;
+                        loop {
+                            let candidate = target_dir.join(format!("{} ({}).{}", sanitized, counter, ext));
+                            if !candidate.exists() || candidate == path_obj {
+                                break candidate;
+                            }
+                            counter += 1;
+                        }
+                    };
+
+                    if path_obj != final_target_path {
+                        if let Ok(_) = std::fs::rename(&path_obj, &final_target_path) {
+                            final_filepath = final_target_path.to_string_lossy().to_string();
+                            path_obj = final_target_path;
+                        }
+                    }
+                }
+
+                let filename = path_obj
                     .file_name()
                     .and_then(|n| n.to_str())
                     .unwrap_or("Видео.mp4")
                     .to_string();
 
                 if final_title.is_empty() {
-                    final_title = filename.clone();
+                    let id_regex = Regex::new(r"\s*\[id_[^\]]+\]$").unwrap();
+                    let stem = path_obj.file_stem().and_then(|s| s.to_str()).unwrap_or("Видео");
+                    final_title = id_regex.replace(stem, "").trim().to_string();
                 }
 
                 // Сохраняем в SQLite историю
