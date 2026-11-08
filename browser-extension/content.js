@@ -348,10 +348,11 @@
             position: absolute;
             top: 14px;
             right: 14px;
-            z-index: 99999;
-            background: rgba(13, 110, 253, 0.7);
+            z-index: 2147483647;
+            pointer-events: auto !important;
+            background: rgba(13, 110, 253, 0.85);
             color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.35);
+            border: 1px solid rgba(255, 255, 255, 0.45);
             border-radius: 20px;
             padding: 6px 14px;
             font-size: 13px;
@@ -360,26 +361,39 @@
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            opacity: 0.38;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
-            backdrop-filter: blur(5px);
-            transition: opacity 0.22s ease, transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+            opacity: 0.75;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(6px);
+            transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
         `;
 
         btn.onmouseover = () => {
             btn.style.opacity = "1.0";
             btn.style.backgroundColor = "#0b5ed7";
             btn.style.transform = "scale(1.04)";
-            btn.style.boxShadow = "0 6px 18px rgba(0, 0, 0, 0.55)";
+            btn.style.boxShadow = "0 6px 18px rgba(0, 0, 0, 0.6)";
         };
         btn.onmouseout = () => {
-            btn.style.opacity = "0.38";
-            btn.style.backgroundColor = "rgba(13, 110, 253, 0.7)";
+            btn.style.opacity = "0.75";
+            btn.style.backgroundColor = "rgba(13, 110, 253, 0.85)";
             btn.style.transform = "scale(1.0)";
-            btn.style.boxShadow = "0 2px 8px rgba(0, 0, 0, 0.35)";
+            btn.style.boxShadow = "0 2px 10px rgba(0, 0, 0, 0.45)";
         };
 
-        btn.onclick = onClick;
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+            if (onClick) onClick(e);
+        }, true);
+        btn.addEventListener("mousedown", (e) => {
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+        }, true);
+        btn.addEventListener("pointerdown", (e) => {
+            e.stopPropagation();
+            e.stopImmediatePropagation();
+        }, true);
+
         return btn;
     }
 
@@ -581,36 +595,39 @@
                 const rect = video.getBoundingClientRect();
                 if (rect.width < 120 || rect.height < 120) return;
 
-                const articleContainer = video.closest("article") ||
-                                          video.closest("div[role='dialog']") ||
-                                          video.closest("section") ||
-                                          video.parentElement?.parentElement ||
-                                          video.parentElement;
+                // Находим общий контейнер поста/ролика
+                const postContainer = video.closest("article") ||
+                                      video.closest("div[role='dialog']") ||
+                                      video.closest("main") ||
+                                      video.parentElement?.parentElement?.parentElement ||
+                                      video.parentElement;
+                if (!postContainer) return;
 
-                if (!articleContainer) return;
-
-                // Находим наилучший контейнер именно для видео (не включающий колонку комментариев)
-                let attachTarget = video.parentElement;
-                while (attachTarget && attachTarget !== articleContainer) {
-                    const aRect = attachTarget.getBoundingClientRect();
-                    if (aRect.width > 100 && Math.abs(aRect.width - rect.width) < 25) {
+                // Находим медиа-бокс видео (не включающий колонку комментариев)
+                let mediaBox = video.parentElement;
+                while (mediaBox && mediaBox !== postContainer) {
+                    const p = mediaBox.parentElement;
+                    if (!p) break;
+                    const pRect = p.getBoundingClientRect();
+                    // Если родитель шире видео более чем на 40px (значит родитель уже включает колонку комментариев или страницу)
+                    if (pRect.width > rect.width + 40) {
                         break;
                     }
-                    if (attachTarget.parentElement === articleContainer) {
-                        break;
-                    }
-                    attachTarget = attachTarget.parentElement;
+                    mediaBox = p;
                 }
-                if (!attachTarget) attachTarget = articleContainer;
+                if (!mediaBox) mediaBox = video.parentElement || postContainer;
 
-                // Если кнопка уже добавлена, динамически обновляем ее позицию относительно правого края видео
-                const existingBtn = articleContainer.querySelector(".download-it-insta-overlay-btn");
+                // Проверяем, привязана ли уже кнопка именно к этому медиа-боксу
+                let existingBtn = mediaBox.querySelector(":scope > .download-it-insta-overlay-btn") ||
+                                  mediaBox.querySelector(".download-it-insta-overlay-btn");
+
                 if (existingBtn) {
+                    // Обновляем позицию, если размеры изменились
                     const vRect = video.getBoundingClientRect();
-                    const pRect = existingBtn.parentElement.getBoundingClientRect();
-                    if (vRect.width > 50 && pRect.width > 50) {
-                        const offsetRight = Math.max(14, Math.round((pRect.right - vRect.right) + 14));
-                        const offsetTop = Math.max(14, Math.round((vRect.top - pRect.top) + 14));
+                    const mRect = mediaBox.getBoundingClientRect();
+                    if (vRect.width > 50 && mRect.width > 50) {
+                        const offsetRight = Math.max(14, Math.round((mRect.right - vRect.right) + 14));
+                        const offsetTop = Math.max(14, Math.round((vRect.top - mRect.top) + 14));
                         existingBtn.style.right = `${offsetRight}px`;
                         existingBtn.style.top = `${offsetTop}px`;
                     }
@@ -618,36 +635,54 @@
                 }
 
                 function getInstagramVideoUrl() {
+                    // Если мы на прямой странице рилса или поста
                     if (window.location.pathname.startsWith("/reel/") ||
                         window.location.pathname.startsWith("/reels/") ||
                         window.location.pathname.startsWith("/p/")) {
                         return window.location.href;
                     }
-                    const postLink = articleContainer.querySelector('a[href*="/reel/"], a[href*="/reels/"], a[href*="/p/"]');
-                    if (postLink && postLink.href) return postLink.href;
+                    // Ищем ссылку на пост внутри контейнера публикации
+                    const links = postContainer.querySelectorAll('a[href*="/reel/"], a[href*="/p/"]');
+                    for (const link of links) {
+                        const href = link.getAttribute("href") || "";
+                        if (/\/p\/[A-Za-z0-9_-]+/.test(href) || /\/reel\/[A-Za-z0-9_-]+/.test(href)) {
+                            return link.href;
+                        }
+                    }
+                    if (links.length > 0 && links[0].href) {
+                        return links[0].href;
+                    }
+                    // Если ссылка не найдена, пробуем прямой src видео (yt-dlp умеет качать напрямую)
+                    if (video.currentSrc && video.currentSrc.startsWith("http")) {
+                        return video.currentSrc;
+                    }
+                    if (video.src && video.src.startsWith("http")) {
+                        return video.src;
+                    }
                     return window.location.href;
                 }
 
                 const btn = createOverlayButton("Скачать (1080p)", (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
                     const videoUrl = getInstagramVideoUrl();
                     sendDownloadRequest(videoUrl, btn);
                 });
-                btn.className = "download-it-insta-overlay-btn";
+                btn.className = "download-it-overlay-btn download-it-insta-overlay-btn";
+                btn.style.zIndex = "2147483647";
+                btn.style.pointerEvents = "auto";
 
-                const comp = window.getComputedStyle(attachTarget).position;
-                if (comp === "static") attachTarget.style.position = "relative";
+                const comp = window.getComputedStyle(mediaBox).position;
+                if (comp === "static") mediaBox.style.position = "relative";
 
                 // Рассчитываем точное смещение, чтобы кнопка стояла строго внутри правого верхнего угла видео
                 const vRect = video.getBoundingClientRect();
-                const tRect = attachTarget.getBoundingClientRect();
-                const offsetRight = Math.max(14, Math.round((tRect.right - vRect.right) + 14));
-                const offsetTop = Math.max(14, Math.round((vRect.top - tRect.top) + 14));
+                const mRect = mediaBox.getBoundingClientRect();
+                const offsetRight = Math.max(14, Math.round((mRect.right - vRect.right) + 14));
+                const offsetTop = Math.max(14, Math.round((vRect.top - mRect.top) + 14));
                 btn.style.right = `${offsetRight}px`;
                 btn.style.top = `${offsetTop}px`;
 
-                attachTarget.appendChild(btn);
+                // Добавляем в конец mediaBox, чтобы кнопка была поверх всех оверлеев
+                mediaBox.appendChild(btn);
             });
         } catch (_) {}
     }
