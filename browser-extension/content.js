@@ -6,13 +6,12 @@
     }
 
     // ==========================================
-    // 1. ПЛАВАЮЩАЯ ПАНЕЛЬ С МУЛЬТИ-ПРОГРЕССОМ СКАЧИВАНИЯ
+    // 1. ПЛАВАЮЩАЯ ПАНЕЛЬ С ОЧЕРЕДЬЮ И ЭТАПАМИ СКАЧИВАНИЯ
     // ==========================================
     let pollingTimer = null;
     const trackedTasks = new Map(); // id -> { task, completedAt: timestamp_ms }
 
     function registerNewTask(taskId, title) {
-        // Очищаем ранее завершенные задачи, чтобы они не маячили при новом скачивании!
         for (const [id, entry] of trackedTasks.entries()) {
             if (entry.completedAt) {
                 trackedTasks.delete(id);
@@ -23,10 +22,17 @@
             task: {
                 id: taskId,
                 title: title || "Скачивание видео...",
-                status: "downloading",
-                progress: 6,
+                status: "pending",
+                stage: "connecting",
+                stage_text: "Подключение",
+                queue_position: 1,
+                progress: 0,
                 speed: "Подключение...",
-                message: "Поиск лучшего качества 1080p..."
+                message: "Отправка задания в программу...",
+                downloaded_bytes: "",
+                total_bytes: "",
+                eta: "",
+                created_at: Date.now()
             },
             completedAt: null
         });
@@ -43,25 +49,26 @@
         panel.id = "download-it-floating-panel";
         panel.style.cssText = `
             position: fixed;
-            bottom: 96px;
-            right: 28px;
-            width: 380px;
-            max-width: calc(100vw - 48px);
-            max-height: 440px;
-            background: rgba(18, 22, 31, 0.96);
-            backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 255, 255, 0.16);
-            border-radius: 14px;
-            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55);
-            color: #ffffff;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            bottom: 84px;
+            right: 24px;
+            width: 400px;
+            max-width: calc(100vw - 36px);
+            max-height: 480px;
+            background: rgba(9, 9, 11, 0.96);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            box-shadow: 0 20px 48px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.04);
+            color: #f8fafc;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
             z-index: 2147483647;
             overflow: hidden;
             display: flex;
             flex-direction: column;
-            transition: opacity 0.25s ease, transform 0.25s ease;
+            transition: opacity 0.2s cubic-bezier(0.4, 0, 0.2, 1), transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
             opacity: 0;
-            transform: translateY(20px);
+            transform: translateY(16px);
             pointer-events: auto;
         `;
 
@@ -70,47 +77,48 @@
                 display: flex;
                 align-items: center;
                 justify-content: space-between;
-                padding: 12px 16px;
-                background: rgba(255, 255, 255, 0.05);
-                border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+                padding: 11px 15px;
+                background: rgba(255, 255, 255, 0.03);
+                border-bottom: 1px solid rgba(255, 255, 255, 0.07);
             ">
                 <div style="display: flex; align-items: center; gap: 8px;">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0d6efd" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                         <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
                         <polyline points="7 10 12 15 17 10"/>
                         <line x1="12" y1="15" x2="12" y2="3"/>
                     </svg>
-                    <span style="font-size: 14px; font-weight: 700; color: #ffffff;">DownloadIt</span>
+                    <span style="font-size: 13px; font-weight: 700; color: #ffffff; letter-spacing: -0.2px;">DownloadIt</span>
                     <span id="download-it-tasks-count" style="
-                        background: #0d6efd;
-                        color: #ffffff;
+                        background: rgba(56, 189, 248, 0.12);
+                        color: #38bdf8;
+                        border: 1px solid rgba(56, 189, 248, 0.25);
                         font-size: 11px;
-                        font-weight: 700;
-                        padding: 2px 7px;
-                        border-radius: 10px;
-                    ">0</span>
+                        font-weight: 600;
+                        padding: 1px 7px;
+                        border-radius: 6px;
+                    ">0 активных</span>
                 </div>
                 <button type="button" id="download-it-close-panel-btn" style="
                     background: transparent;
                     border: none;
-                    color: rgba(255, 255, 255, 0.6);
-                    font-size: 16px;
+                    color: rgba(255, 255, 255, 0.5);
+                    font-size: 15px;
                     line-height: 1;
                     cursor: pointer;
-                    padding: 4px;
-                    border-radius: 6px;
-                    transition: color 0.15s;
+                    padding: 4px 6px;
+                    border-radius: 5px;
+                    transition: color 0.15s, background-color 0.15s;
                 " title="Скрыть панель">✕</button>
             </div>
             <div id="download-it-panel-body" style="
-                padding: 12px 16px;
+                padding: 12px 14px;
                 display: flex;
                 flex-direction: column;
-                gap: 12px;
+                gap: 10px;
                 overflow-y: auto;
-                max-height: 360px;
+                max-height: 400px;
             ">
-                <div style="font-size: 13px; color: rgba(255, 255, 255, 0.7); text-align: center; padding: 10px;">
+                <div style="font-size: 12px; color: rgba(255, 255, 255, 0.6); text-align: center; padding: 12px;">
                     Подготовка к скачиванию...
                 </div>
             </div>
@@ -120,8 +128,14 @@
 
         const closeBtn = panel.querySelector("#download-it-close-panel-btn");
         if (closeBtn) {
-            closeBtn.onmouseover = () => closeBtn.style.color = "#ffffff";
-            closeBtn.onmouseout = () => closeBtn.style.color = "rgba(255, 255, 255, 0.6)";
+            closeBtn.onmouseover = () => {
+                closeBtn.style.color = "#ffffff";
+                closeBtn.style.backgroundColor = "rgba(255, 255, 255, 0.08)";
+            };
+            closeBtn.onmouseout = () => {
+                closeBtn.style.color = "rgba(255, 255, 255, 0.5)";
+                closeBtn.style.backgroundColor = "transparent";
+            };
             closeBtn.onclick = () => hideFloatingPanel();
         }
 
@@ -139,13 +153,12 @@
         const panel = document.getElementById("download-it-floating-panel");
         if (panel) {
             panel.style.opacity = "0";
-            panel.style.transform = "translateY(20px)";
+            panel.style.transform = "translateY(16px)";
         }
         if (pollingTimer) {
             clearInterval(pollingTimer);
             pollingTimer = null;
         }
-        // Удаляем завершенные задачи из отслеживаемых
         for (const [id, entry] of trackedTasks.entries()) {
             if (entry.completedAt) {
                 trackedTasks.delete(id);
@@ -169,13 +182,18 @@
                     entry.task.speed = t.speed;
                     entry.task.message = t.message;
                     entry.task.error = t.error;
+                    entry.task.stage = t.stage;
+                    entry.task.stage_text = t.stage_text;
+                    entry.task.queue_position = t.queue_position;
+                    entry.task.downloaded_bytes = t.downloaded_bytes;
+                    entry.task.total_bytes = t.total_bytes;
+                    entry.task.eta = t.eta;
 
                     if ((t.status === "completed" || t.status === "failed") && !entry.completedAt) {
                         entry.completedAt = now;
                     }
                 } else {
-                    // Добавляем ТОЛЬКО реально активные сейчас задачи
-                    // Ранее завершенные задачи намеренно НЕ подтягиваем, чтобы не засорять окно!
+                    // Добавляем реально активные или находящиеся в очереди задачи
                     if (t.status === "downloading" || t.status === "processing" || t.status === "pending") {
                         trackedTasks.set(t.id, {
                             task: t,
@@ -186,9 +204,9 @@
             });
         }
 
-        // Удаляем задачи, которые завершились более 4.5 секунд назад
+        // Удаляем задачи, которые завершились более 6.5 секунд назад
         for (const [id, entry] of trackedTasks.entries()) {
-            if (entry.completedAt && (now - entry.completedAt > 4500)) {
+            if (entry.completedAt && (now - entry.completedAt > 6500)) {
                 trackedTasks.delete(id);
             }
         }
@@ -199,102 +217,160 @@
         if (!body) return;
 
         const displayEntries = Array.from(trackedTasks.values());
-        const activeEntries = displayEntries.filter(e => {
-            const s = e.task.status;
-            return s === "downloading" || s === "processing" || s === "pending";
+
+        // Сортировка: активные сверху, затем в очереди, затем завершенные
+        displayEntries.sort((a, b) => {
+            const rank = (s) => {
+                if (s === "downloading") return 0;
+                if (s === "processing") return 1;
+                if (s === "pending") return 2;
+                if (s === "completed") return 3;
+                return 4;
+            };
+            const ra = rank(a.task.status);
+            const rb = rank(b.task.status);
+            if (ra !== rb) return ra - rb;
+            if (a.task.status === "pending") {
+                return (a.task.queue_position || 99) - (b.task.queue_position || 99);
+            }
+            return (a.task.created_at || 0) - (b.task.created_at || 0);
         });
 
-        // Если все задачи завершились и время показа прошло — автоматически закрываем панель
+        const activeEntries = displayEntries.filter(e => e.task.status === "downloading" || e.task.status === "processing");
+        const pendingEntries = displayEntries.filter(e => e.task.status === "pending");
+
         if (displayEntries.length === 0) {
             hideFloatingPanel();
             return;
         }
 
         if (countBadge) {
-            countBadge.textContent = activeEntries.length > 0 ? `${activeEntries.length} активных` : "✓ Готово";
-            countBadge.style.background = activeEntries.length > 0 ? "#0d6efd" : "#198754";
+            if (activeEntries.length > 0 && pendingEntries.length > 0) {
+                countBadge.textContent = `${activeEntries.length} скач. • ${pendingEntries.length} в очереди`;
+                countBadge.style.background = "rgba(56, 189, 248, 0.12)";
+                countBadge.style.color = "#38bdf8";
+                countBadge.style.borderColor = "rgba(56, 189, 248, 0.25)";
+            } else if (activeEntries.length > 0) {
+                countBadge.textContent = `${activeEntries.length} скачивается`;
+                countBadge.style.background = "rgba(56, 189, 248, 0.12)";
+                countBadge.style.color = "#38bdf8";
+                countBadge.style.borderColor = "rgba(56, 189, 248, 0.25)";
+            } else if (pendingEntries.length > 0) {
+                countBadge.textContent = `${pendingEntries.length} в очереди`;
+                countBadge.style.background = "rgba(148, 163, 184, 0.12)";
+                countBadge.style.color = "#94a3b8";
+                countBadge.style.borderColor = "rgba(148, 163, 184, 0.25)";
+            } else {
+                countBadge.textContent = "✓ Завершено";
+                countBadge.style.background = "rgba(16, 185, 129, 0.12)";
+                countBadge.style.color = "#34d399";
+                countBadge.style.borderColor = "rgba(52, 211, 153, 0.25)";
+            }
         }
 
         let html = "";
-        displayEntries.forEach((entry) => {
+        displayEntries.forEach((entry, index) => {
             const t = entry.task;
             let rawTitle = t.title || "Скачивание видео...";
             if (rawTitle === "Определение видео..." || rawTitle === "pending" || rawTitle.startsWith("http")) {
                 rawTitle = "Скачивание видео...";
             }
-            const shortTitle = rawTitle.length > 38 ? rawTitle.substring(0, 38) + "..." : rawTitle;
+            const shortTitle = rawTitle.length > 36 ? rawTitle.substring(0, 36) + "..." : rawTitle;
 
-            let statusColor = "#0dcaf0";
-            let percentDisplay = "0%";
-            let subStatusText = t.message || "Скачивание видеопотока Full HD...";
-            let speedInfo = t.speed || "";
-            let barGradient = "linear-gradient(90deg, #0d6efd, #0dcaf0)";
-            let glowColor = "rgba(13, 202, 240, 0.4)";
             let percent = Math.min(100, Math.max(0, Math.round(t.progress || 0)));
+            let badgeHtml = "";
+            let subStatusText = t.message || "Скачивание видеопотока 1080p...";
+            let speedInfo = t.speed || "";
+            let barGradient = "linear-gradient(90deg, #0284c7, #38bdf8)";
+            let barWidth = `${percent}%`;
+
+            // Очередь / Номер
+            let orderNumberHtml = "";
+            if (t.status === "pending") {
+                const qPos = t.queue_position || (index + 1);
+                orderNumberHtml = `<span style="background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.1); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, monospace;">#${qPos}</span>`;
+            } else if (t.status === "completed") {
+                orderNumberHtml = `<span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.25); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;">✓</span>`;
+            } else if (t.status === "failed") {
+                orderNumberHtml = `<span style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.25); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px;">✕</span>`;
+            } else {
+                orderNumberHtml = `<span style="background: rgba(14, 165, 233, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25); font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; font-family: ui-monospace, monospace;">АКТИВ</span>`;
+            }
 
             if (t.status === "pending") {
-                percentDisplay = "⏳ Подготовка";
-                subStatusText = "Поиск лучшего качества 1080p...";
-                statusColor = "#adb5bd";
-                glowColor = "rgba(173, 181, 189, 0.3)";
-                percent = 8;
+                const qPos = t.queue_position || (index + 1);
+                badgeHtml = `<span style="background: rgba(255, 255, 255, 0.05); color: #94a3b8; border: 1px solid rgba(255, 255, 255, 0.1); font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px;">⏳ В очереди (#${qPos})</span>`;
+                subStatusText = t.message || "Ожидание начала загрузки...";
+                speedInfo = "В очереди";
+                barGradient = "rgba(255, 255, 255, 0.08)";
+                barWidth = "0%";
             } else if (t.status === "downloading") {
-                percentDisplay = `${percent}%`;
-                statusColor = "#0dcaf0";
-                glowColor = "rgba(13, 202, 240, 0.5)";
+                const stageName = t.stage_text || (t.stage === "audio" ? "2/3 Звук" : "1/3 Видео");
+                if (t.stage === "audio") {
+                    barGradient = "linear-gradient(90deg, #6366f1, #a855f7)";
+                    badgeHtml = `<span style="background: rgba(168, 85, 247, 0.15); color: #c084fc; border: 1px solid rgba(192, 132, 252, 0.25); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums;">${stageName} • ${percent}%</span>`;
+                } else {
+                    barGradient = "linear-gradient(90deg, #0284c7, #38bdf8)";
+                    badgeHtml = `<span style="background: rgba(14, 165, 233, 0.15); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.25); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px; font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums;">${stageName} • ${percent}%</span>`;
+                }
             } else if (t.status === "processing") {
-                percentDisplay = "96%";
-                subStatusText = "⚡ Склейка дорожек видео и аудио (NVENC)...";
+                badgeHtml = `<span style="background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(251, 191, 36, 0.25); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;">⚡ Склейка NVENC</span>`;
+                subStatusText = t.message || "Сведение дорожек видео и аудио...";
                 speedInfo = "Обработка...";
-                statusColor = "#ffc107";
-                barGradient = "linear-gradient(90deg, #fd7e14, #ffc107)";
-                glowColor = "rgba(255, 193, 7, 0.5)";
-                percent = 96;
+                barGradient = "linear-gradient(90deg, #d97706, #fbbf24)";
+                barWidth = "96%";
             } else if (t.status === "completed") {
-                percentDisplay = "100%";
-                subStatusText = "✓ Сохранено в Загрузки";
+                badgeHtml = `<span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(52, 211, 153, 0.25); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;">✓ 100% Готово</span>`;
+                subStatusText = "✓ Сохранено в папку Загрузки";
                 speedInfo = "Готово";
-                statusColor = "#20c997";
-                barGradient = "#198754";
-                glowColor = "rgba(25, 135, 84, 0.6)";
-                percent = 100;
+                barGradient = "linear-gradient(90deg, #059669, #10b981)";
+                barWidth = "100%";
             } else if (t.status === "failed") {
-                percentDisplay = "Ошибка";
-                subStatusText = `⚠️ ${t.error || "Не удалось скачать видео"}`;
+                badgeHtml = `<span style="background: rgba(239, 68, 68, 0.15); color: #f87171; border: 1px solid rgba(248, 113, 113, 0.25); font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 6px;">⚠️ Ошибка</span>`;
+                subStatusText = `⚠️ ${t.error || "Ошибка скачивания"}`;
                 speedInfo = "";
-                statusColor = "#dc3545";
-                barGradient = "#dc3545";
-                glowColor = "rgba(220, 53, 69, 0.5)";
-                percent = 100;
+                barGradient = "#ef4444";
+                barWidth = "100%";
             }
 
             html += `
-                <div style="background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.09); border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 7px;">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 8px;">
-                        <span style="font-size: 13px; font-weight: 700; color: #ffffff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${t.title || ''}">
-                            ${shortTitle}
-                        </span>
-                        <span style="font-size: 12px; font-weight: 800; color: ${statusColor}; flex-shrink: 0;">
-                            ${percentDisplay}
-                        </span>
+                <div style="
+                    background: #121214;
+                    border: 1px solid rgba(255, 255, 255, 0.07);
+                    border-radius: 10px;
+                    padding: 11px 13px;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 8px;
+                    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+                ">
+                    <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
+                        <div style="display: flex; align-items: center; gap: 7px; min-width: 0; flex: 1;">
+                            ${orderNumberHtml}
+                            <span style="font-size: 12.5px; font-weight: 600; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${rawTitle}">
+                                ${shortTitle}
+                            </span>
+                        </div>
+                        <div style="flex-shrink: 0;">
+                            ${badgeHtml}
+                        </div>
                     </div>
 
-                    <div style="height: 7px; background: rgba(255, 255, 255, 0.12); border-radius: 4px; overflow: hidden; position: relative;">
+                    <div style="height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; overflow: hidden; position: relative;">
                         <div style="
                             height: 100%;
-                            width: ${percent}%;
+                            width: ${barWidth};
                             background: ${barGradient};
-                            border-radius: 4px;
-                            transition: width 0.35s ease;
-                            box-shadow: 0 0 8px ${glowColor};
+                            border-radius: 3px;
+                            transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
                         "></div>
                     </div>
 
                     <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
-                        <span style="color: rgba(255, 255, 255, 0.85); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 65%;">
+                        <span style="color: rgba(255, 255, 255, 0.7); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 68%;" title="${subStatusText}">
                             ${subStatusText}
                         </span>
-                        <span style="color: ${statusColor}; font-size: 11px; font-weight: 600; flex-shrink: 0;">
+                        <span style="color: #94a3b8; font-family: ui-monospace, monospace; font-variant-numeric: tabular-nums; font-size: 11px; font-weight: 500; flex-shrink: 0;">
                             ${speedInfo}
                         </span>
                     </div>
@@ -324,8 +400,9 @@
         }
 
         poll();
-        pollingTimer = setInterval(poll, 400);
+        pollingTimer = setInterval(poll, 350);
     }
+
 
     // ==========================================
     // 2. СОЗДАНИЕ ПОЛУПРОЗРАЧНОЙ КНОПКИ СВЕРХУ СЛЕВА ВИДЕО

@@ -197,18 +197,46 @@ async fn get_queue_tasks(State(state): State<AppState>) -> impl IntoResponse {
     let tasks = state.download_manager.get_task_store();
     let mut tasks = tasks.lock().unwrap();
 
-    // Оставляем только активные задачи и завершенные менее 15 секунд назад
+    // Оставляем только активные задачи и завершенные менее 60 секунд назад
     tasks.retain(|_, t| {
         if t.status == "downloading" || t.status == "processing" || t.status == "pending" {
             true
         } else if let Some(comp) = t.completed_at {
-            now.saturating_sub(comp) < 15
+            now.saturating_sub(comp) < 60
         } else {
             false
         }
     });
 
-    let list: Vec<_> = tasks.values().cloned().collect();
+    let mut list: Vec<_> = tasks.values().cloned().collect();
+
+    // Стабильная сортировка элементов очереди:
+    // 1. Активные задачи (downloading, processing) по времени создания
+    // 2. Ожидающие задачи (pending) строго по позиции в очереди
+    // 3. Недавно завершенные (completed, failed) по новизне
+    list.sort_by(|a, b| {
+        let rank = |status: &str| match status {
+            "downloading" => 0,
+            "processing" => 1,
+            "pending" => 2,
+            "completed" => 3,
+            _ => 4,
+        };
+        let r_a = rank(&a.status);
+        let r_b = rank(&b.status);
+        if r_a != r_b {
+            r_a.cmp(&r_b)
+        } else if a.status == "pending" {
+            a.queue_position
+                .cmp(&b.queue_position)
+                .then_with(|| a.created_at.cmp(&b.created_at))
+        } else if a.status == "completed" || a.status == "failed" {
+            b.completed_at.cmp(&a.completed_at)
+        } else {
+            a.created_at.cmp(&b.created_at)
+        }
+    });
+
     Json(serde_json::json!({
         "success": true,
         "tasks": list
@@ -216,10 +244,7 @@ async fn get_queue_tasks(State(state): State<AppState>) -> impl IntoResponse {
 }
 
 async fn clear_queue_tasks(State(state): State<AppState>) -> impl IntoResponse {
-    let tasks = state.download_manager.get_task_store();
-    let mut tasks = tasks.lock().unwrap();
-    tasks.retain(|_, t| t.status == "downloading" || t.status == "processing");
-
+    state.download_manager.clear_queue();
     Json(serde_json::json!({ "success": true }))
 }
 

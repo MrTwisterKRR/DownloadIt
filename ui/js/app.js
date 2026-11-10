@@ -411,7 +411,11 @@ class DownloadItApp {
                     const progress = Math.round(data.data.progress || 0);
 
                     document.getElementById('progressBar').style.width = `${progress}%`;
-                    document.getElementById('progressPercentBadge').textContent = `${progress}%`;
+                    if (data.data.stage_text) {
+                        document.getElementById('progressPercentBadge').textContent = `${data.data.stage_text} • ${progress}%`;
+                    } else {
+                        document.getElementById('progressPercentBadge').textContent = `${progress}%`;
+                    }
 
                     if (data.data.message) {
                         document.getElementById('progressStatusMessage').textContent = data.data.message;
@@ -752,17 +756,40 @@ class DownloadItApp {
                     return;
                 }
 
-                tbody.innerHTML = data.tasks.map(task => `
+                tbody.innerHTML = data.tasks.map((task, idx) => {
+                    const qPos = task.queue_position || (idx + 1);
+                    const orderLabel = task.status === 'pending'
+                        ? `<span class="badge bg-secondary me-1">#${qPos}</span>`
+                        : task.status === 'completed'
+                        ? `<span class="badge bg-success me-1">✓</span>`
+                        : `<span class="badge bg-info text-dark me-1">АКТИВ</span>`;
+
+                    const stageBadge = task.stage_text
+                        ? `<span class="badge ${task.status === 'completed' ? 'bg-success' : task.status === 'failed' ? 'bg-danger' : task.status === 'processing' ? 'bg-warning text-dark' : 'bg-primary'} mb-1">${this.escapeHtml(task.stage_text)}</span>`
+                        : '';
+
+                    const progressVal = Math.round(task.progress || 0);
+
+                    return `
                     <tr>
                         <td>
-                            <div class="fw-bold">${this.escapeHtml(task.title || task.url)}</div>
-                            <small class="text-muted">${this.escapeHtml(task.url)}</small>
+                            <div class="d-flex align-items-center mb-1">
+                                ${orderLabel}
+                                <span class="fw-bold text-truncate" style="max-width: 320px;" title="${this.escapeHtml(task.title || task.url)}">${this.escapeHtml(task.title || task.url)}</span>
+                            </div>
+                            <small class="text-muted d-block text-truncate" style="max-width: 340px;">${this.escapeHtml(task.message || task.url)}</small>
+                            ${task.speed ? `<small class="text-info font-monospace">${this.escapeHtml(task.speed)}</small>` : ''}
                         </td>
                         <td><span class="badge bg-light text-dark border">${task.quality || '1080p'}</span></td>
-                        <td>
-                            <span class="badge ${task.status === 'completed' ? 'bg-success' : task.status === 'failed' ? 'bg-danger' : 'bg-primary'}">
-                                ${task.status === 'completed' ? 'Готово' : task.status === 'failed' ? 'Ошибка' : `${task.progress || 0}%`}
-                            </span>
+                        <td style="min-width: 140px;">
+                            ${stageBadge}
+                            <div class="progress" style="height: 6px;">
+                                <div class="progress-bar ${task.status === 'completed' ? 'bg-success' : task.status === 'failed' ? 'bg-danger' : 'progress-bar-striped progress-bar-animated'}" style="width: ${progressVal}%;"></div>
+                            </div>
+                            <small class="text-muted d-flex justify-content-between mt-1">
+                                <span>${task.status === 'completed' ? '100%' : `${progressVal}%`}</span>
+                                <span>${task.eta ? this.escapeHtml(task.eta) : ''}</span>
+                            </small>
                         </td>
                         <td class="text-end">
                             ${task.filepath ? `
@@ -772,7 +799,7 @@ class DownloadItApp {
                             ` : ''}
                         </td>
                     </tr>
-                `).join('');
+                `;}).join('');
             }
         } catch (err) {
             console.warn(err);
