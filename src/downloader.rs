@@ -71,7 +71,7 @@ fn clean_eta(raw: &str) -> String {
             }
         }
     } else if parts.len() == 3 {
-        if let (Ok(h), Ok(m), Ok(sec)) = (
+        if let (Ok(h), Ok(m), Ok(_sec)) = (
             parts[0].parse::<u32>(),
             parts[1].parse::<u32>(),
             parts[2].parse::<u32>(),
@@ -127,6 +127,7 @@ pub struct QueueItem {
     pub task_id: String,
     pub url: String,
     pub quality: String,
+    #[allow(dead_code)]
     pub custom_title: Option<String>,
     pub use_gpu: bool,
     pub output_dir: PathBuf,

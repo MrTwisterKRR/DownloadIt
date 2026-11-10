@@ -27,6 +27,8 @@ bin/qjs.exe
 bin/MicrosoftEdgeWebview2Setup.exe
 bin/cookies.txt
 redist/
+msvc-sdk/
+.xwin-cache/
 
 # IDE and OS files
 .vscode/
