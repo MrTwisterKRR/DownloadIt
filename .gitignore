@@ -36,3 +36,8 @@ msvc-sdk/
 Thumbs.db
 Desktop.ini
 .DS_Store
+
+# Local scripts and test directories
+do_login.py
+test_collision/
+test_dl/

@@ -6,6 +6,13 @@
 
 ---
 
+## ⬇️ Скачать
+
+Готовый автономный установщик для **Windows 10 / 11 (64-бит)** (не требует прав администратора):
+- [`DownloadIt_Install.exe` — последняя версия в GitHub Releases](https://github.com/MrTwisterKRR/DownloadIt/releases/latest)
+
+---
+
 ## 🚀 Основные возможности
 
 * **Скачивание в 1 клик прямо на сайтах:** встроенное браузерное расширение (Яндекс Браузер, Google Chrome, Microsoft Edge, Opera) добавляет аккуратную кнопку «Скачать видео» под плеер на всех популярных сайтах.
@@ -46,12 +53,17 @@ cargo build --release
 Исполняемый файл будет скомпилирован в `target/release/download_it.exe`.
 
 ### Сборка единого установщика
+Для сборки автономного установщика необходимо предварительно:
+- скопировать собранный файл `target/release/download_it.exe` в корень проекта под именем `DownloadIt.exe`;
+- поместить `ffmpeg.exe`, `yt-dlp.exe`, `qjs.exe` и `MicrosoftEdgeWebview2Setup.exe` в папку `bin/`;
+- поместить библиотеки Visual C++ Runtime (`*.dll`) в папку `redist/`.
+
 ```powershell
 iscc installer.iss
 ```
-Готовый установщик появится в `installer_output/Установка_DownloadIt.exe`.
+Готовый установщик появится в `installer_output/DownloadIt_Install.exe`.
 
 ---
 
 ## 📄 Лицензия
-Private / Proprietary. Все права защищены.
+© 2026 NewTech LLC. Все права защищены.

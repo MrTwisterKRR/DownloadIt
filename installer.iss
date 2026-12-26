@@ -2,7 +2,7 @@
 ; Автономный установщик "все в одном" со всеми библиотеками (VC++ Runtime, WebView2, FFmpeg, yt-dlp, QuickJS)
 
 #define MyAppName "DownloadIt"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.1"
 #define MyAppPublisher "NewTech LLC"
 #define MyAppExeName "DownloadIt.exe"
 
@@ -25,13 +25,13 @@ WizardStyle=modern
 DisableWelcomePage=no
 CloseApplications=yes
 RestartApplications=no
-VersionInfoVersion=1.0.0.0
+VersionInfoVersion=1.0.1.0
 VersionInfoCompany=NewTech LLC
 VersionInfoDescription=DownloadIt Video Downloader
-VersionInfoTextVersion=1.0.0
+VersionInfoTextVersion=1.0.1
 VersionInfoCopyright=Copyright (C) 2026 NewTech LLC
 VersionInfoProductName=DownloadIt
-VersionInfoProductVersion=1.0.0
+VersionInfoProductVersion=1.0.1
 
 [Languages]
 Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
@@ -56,7 +56,6 @@ Source: "bin\MicrosoftEdgeWebview2Setup.exe"; DestDir: "{tmp}"; Flags: deleteaft
 Source: "bin\ffmpeg.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "bin\yt-dlp.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "bin\qjs.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
-Source: "bin\cookies.txt"; DestDir: "{app}\bin"; Flags: ignoreversion onlyifdoesntexist
 
 ; Папка интерфейса пользователя (HTML/CSS/JS)
 Source: "ui\*"; DestDir: "{app}\ui"; Flags: ignoreversion recursesubdirs createallsubdirs
