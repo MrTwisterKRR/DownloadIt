@@ -3,6 +3,7 @@ name = "download_it"
 version = "1.0.1"
 edition = "2021"
 authors = ["NewTech LLC"]
+license = "MIT"
 description = "DownloadIt — быстрое десктопное приложение для сохранения видео с поддержкой GPU NVENC"
 
 [dependencies]
